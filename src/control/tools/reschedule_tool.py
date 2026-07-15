@@ -28,7 +28,13 @@ class RescheduleTool(BaseTool):
 
     args_schema = RescheduleToolInput
 
-    def __init__(self, appointment_service, sms_tool=None, doctor_service=None, patient_service=None):
+    def __init__(
+        self,
+        appointment_service,
+        sms_tool=None,
+        doctor_service=None,
+        patient_service=None,
+    ):
         self.appointment_service = appointment_service
         self.doctor_service = doctor_service
         self.patient_service = patient_service
@@ -50,8 +56,6 @@ class RescheduleTool(BaseTool):
             apt_uuid = UUID(appointment_id)
         except ValueError:
             return {"error": f"Invalid appointment ID: {appointment_id}"}
-
-        import asyncio
 
         result = await asyncio.to_thread(self._execute_sync, apt_uuid, new_start_dt)
 
@@ -100,8 +104,12 @@ class RescheduleTool(BaseTool):
                         sms_data = {
                             "to_phone": phone,
                             "patient_name": f"{patient.first_name} {patient.last_name}",
-                            "doctor_name": doctor.full_name if doctor else "Your Doctor",
-                            "appointment_date": new_start_dt.strftime("%A, %B %d, %Y at %I:%M %p"),
+                            "doctor_name": doctor.full_name
+                            if doctor
+                            else "Your Doctor",
+                            "appointment_date": new_start_dt.strftime(
+                                "%A, %B %d, %Y at %I:%M %p"
+                            ),
                             "appointment_id": str(appointment.appointment_id),
                             "sms_type": "reschedule",
                         }

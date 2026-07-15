@@ -20,7 +20,13 @@ class CancellationTool(BaseTool):
 
     args_schema = CancellationToolInput
 
-    def __init__(self, appointment_service, sms_tool=None, doctor_service=None, patient_service=None):
+    def __init__(
+        self,
+        appointment_service,
+        sms_tool=None,
+        doctor_service=None,
+        patient_service=None,
+    ):
         self.appointment_service = appointment_service
         self.doctor_service = doctor_service
         self.patient_service = patient_service
@@ -78,8 +84,12 @@ class CancellationTool(BaseTool):
                         sms_data = {
                             "to_phone": phone,
                             "patient_name": f"{patient.first_name} {patient.last_name}",
-                            "doctor_name": doctor.full_name if doctor else "Your Doctor",
-                            "appointment_date": appointment.start_datetime.strftime("%A, %B %d, %Y at %I:%M %p"),
+                            "doctor_name": doctor.full_name
+                            if doctor
+                            else "Your Doctor",
+                            "appointment_date": appointment.start_datetime.strftime(
+                                "%A, %B %d, %Y at %I:%M %p"
+                            ),
                             "appointment_id": str(appointment.appointment_id),
                             "sms_type": "cancellation",
                         }

@@ -99,7 +99,9 @@ class _InMemoryBackend:
     """Thread-safe in-memory key-value store that mimics Redis operations."""
 
     def __init__(self):
-        self._data: dict[str, tuple[str, float | None]] = {}  # key → (value, expiry_timestamp)
+        self._data: dict[
+            str, tuple[str, float | None]
+        ] = {}  # key → (value, expiry_timestamp)
         self._lock = threading.Lock()
 
     def get(self, key: str) -> str | None:
@@ -113,7 +115,9 @@ class _InMemoryBackend:
                 return None
             return value
 
-    def set(self, key: str, value: str, ex: int | None = None, nx: bool = False) -> bool:
+    def set(
+        self, key: str, value: str, ex: int | None = None, nx: bool = False
+    ) -> bool:
         with self._lock:
             if nx and key in self._data:
                 existing_val, existing_exp = self._data[key]
@@ -290,7 +294,9 @@ class SessionStore:
 
         try:
             if isinstance(backend, _InMemoryBackend):
-                return backend.set(lock_key, self.session_id, ex=PENDING_BOOKING_TTL, nx=True)
+                return backend.set(
+                    lock_key, self.session_id, ex=PENDING_BOOKING_TTL, nx=True
+                )
             else:
                 acquired = backend.set(
                     lock_key, self.session_id, nx=True, ex=PENDING_BOOKING_TTL
@@ -298,7 +304,9 @@ class SessionStore:
                 return bool(acquired)
         except (redis.RedisError, OSError) as e:
             logger.warning(f"[SESSION] Redis lock failed, using memory: {e}")
-            return _memory_backend.set(lock_key, self.session_id, ex=PENDING_BOOKING_TTL, nx=True)
+            return _memory_backend.set(
+                lock_key, self.session_id, ex=PENDING_BOOKING_TTL, nx=True
+            )
 
     def release_slot(self, doctor_id: str, start_iso: str) -> None:
         """Release a slot lock (e.g., on cancellation before commit)."""

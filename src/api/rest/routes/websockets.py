@@ -21,6 +21,7 @@ import re
 import sys
 import threading
 import uuid
+from datetime import timezone
 from pathlib import Path
 
 from fastapi import APIRouter, Query, WebSocket, WebSocketDisconnect
@@ -195,6 +196,7 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
 
     # Rate limiter state
     import time as _time
+
     _message_timestamps: list[float] = []
 
     logger.info(f"WebSocket connected: session={session_id}")
@@ -258,7 +260,9 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
 
             # Send an automatic greeting message from the bot
             if patient_entities.get("first_name"):
-                greeting = f"Hey {patient_entities['first_name']}! How can I help you today?"
+                greeting = (
+                    f"Hey {patient_entities['first_name']}! How can I help you today?"
+                )
             else:
                 greeting = "Hey there! How can I help you today?"
 
@@ -276,9 +280,11 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
                         websocket.receive_json(),
                         timeout=IDLE_TIMEOUT_SECONDS,
                     )
-                except asyncio.TimeoutError:
+                except TimeoutError:
                     # No messages for 10 minutes — close connection to free DB slot
-                    logger.info(f"WebSocket idle timeout ({IDLE_TIMEOUT_SECONDS}s): session={session_id}")
+                    logger.info(
+                        f"WebSocket idle timeout ({IDLE_TIMEOUT_SECONDS}s): session={session_id}"
+                    )
                     try:
                         await websocket.send_json(
                             {
@@ -323,7 +329,8 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
                 # ─── Rate limiting ──────────────────────────────────────────
                 now = _time.time()
                 _message_timestamps = [
-                    t for t in _message_timestamps
+                    t
+                    for t in _message_timestamps
                     if now - t < RATE_LIMIT_WINDOW_SECONDS
                 ]
                 if len(_message_timestamps) >= MAX_MESSAGES_PER_WINDOW:
@@ -400,7 +407,7 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
                             asyncio.shield(agent_task),
                             timeout=AGENT_TIMEOUT_SECONDS,
                         )
-                    except asyncio.TimeoutError:
+                    except TimeoutError:
                         # Timeout fired — but the agent may have already booked.
                         # Wait a short grace period to see if the task finishes
                         logger.warning(
@@ -445,9 +452,9 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
 
                     # Strip any leaked thinking tags or tool calls from LLM output
                     # Llama 8B sometimes outputs <tag>, [tag], or tool_name>{json}
-                    response = re.sub(r'<[^>]+>', '', response).strip()
-                    response = re.sub(r'^\[[^\]]+\]\s*', '', response).strip()
-                    response = re.sub(r'\w+_tool>\s*\{[^}]*\}', '', response).strip()
+                    response = re.sub(r"<[^>]+>", "", response).strip()
+                    response = re.sub(r"^\[[^\]]+\]\s*", "", response).strip()
+                    response = re.sub(r"\w+_tool>\s*\{[^}]*\}", "", response).strip()
 
                     # Commit DB changes from this turn
                     try:
@@ -465,7 +472,7 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
                     words = response.split(" ")
                     chunk_size = 3  # Send 3 words at a time for natural flow
                     for i in range(0, len(words), chunk_size):
-                        chunk = " ".join(words[i:i + chunk_size])
+                        chunk = " ".join(words[i : i + chunk_size])
                         # Add space between chunks (except the first)
                         if i > 0:
                             chunk = " " + chunk
@@ -483,9 +490,13 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
 
                     # Persist messages to conversation history
                     try:
-                        _persist_messages(db, session_id, patient_entities, content, response)
+                        _persist_messages(
+                            db, session_id, patient_entities, content, response
+                        )
                     except Exception as persist_err:
-                        logger.warning(f"[WS] Failed to persist messages: {persist_err}")
+                        logger.warning(
+                            f"[WS] Failed to persist messages: {persist_err}"
+                        )
 
                 except Exception as e:
                     # Rollback any partial DB changes from this failed turn
@@ -533,7 +544,9 @@ async def websocket_chat(websocket: WebSocket, token: str = Query(default="")):
 _session_conversation_map: dict[str, str] = {}
 
 
-def _persist_messages(db, session_id: str, patient_entities: dict, user_msg: str, ai_response: str):
+def _persist_messages(
+    db, session_id: str, patient_entities: dict, user_msg: str, ai_response: str
+):
     """
     Persist both user message and AI response to the CONVERSATION_MESSAGE table.
     Creates a Conversation record on first call for this session.
@@ -542,8 +555,9 @@ def _persist_messages(db, session_id: str, patient_entities: dict, user_msg: str
     NOTE: Does NOT commit — the main loop handles commits after each turn.
     This avoids accidentally committing/rolling back unrelated DB state.
     """
-    from datetime import datetime, timezone
+    from datetime import datetime
     from uuid import UUID
+
     from src.data.models.postgres.conversation import Conversation
     from src.data.models.postgres.conversation_message import ConversationMessage
 

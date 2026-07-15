@@ -40,7 +40,9 @@ class DoctorRepository:
 
         # If no results, try matching first word only (e.g. "General" from "General Consultation")
         if not results and " " in specialization:
-            first_word = specialization.split()[0].replace("%", r"\%").replace("_", r"\_")
+            first_word = (
+                specialization.split()[0].replace("%", r"\%").replace("_", r"\_")
+            )
             results = (
                 self.db.query(Doctor)
                 .filter(

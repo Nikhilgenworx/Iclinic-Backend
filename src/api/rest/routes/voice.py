@@ -195,7 +195,7 @@ async def initiate_outbound_call(request: Request):
 
 @router.post("/respond")
 async def handle_speech_response(request: Request):
-    """Receives transcribed speech, kicks off agent in background, returns polling redirect."""
+    """Receives transcribed speech, processes agent INLINE, returns response directly."""
     from control.voice.voice_config import voice_config
 
     form_data = await request.form()
@@ -218,17 +218,51 @@ async def handle_speech_response(request: Request):
 </Response>"""
         return Response(content=twiml, media_type="application/xml")
 
-    # Kick off agent processing in background
-    voice_service.mark_processing(call_sid)
-    asyncio.create_task(
-        voice_service.process_speech(call_sid, caller_number, speech_result)
-    )
-
-    # Return pause + redirect for polling
-    twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+    # Process agent INLINE with a timeout (Twilio allows ~15s for webhook response)
+    try:
+        response_text, forward_phone = await asyncio.wait_for(
+            voice_service.process_speech_inline(call_sid, caller_number, speech_result),
+            timeout=12.0,
+        )
+    except asyncio.TimeoutError:
+        logger.warning(f"[VOICE] Agent timed out for call={call_sid}, using filler")
+        # Kick off background processing so result is ready on next turn
+        voice_service.mark_processing(call_sid)
+        asyncio.create_task(
+            voice_service.process_speech(call_sid, caller_number, speech_result)
+        )
+        twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
 <Response>
-    <Pause length="2"/>
+    <Gather input="speech" action="{base_url}/voice/respond" method="POST" speechTimeout="2" language="en-US">
+        <Say voice="Polly.Joanna">Just a moment, I'm looking into that for you.</Say>
+    </Gather>
+    <Pause length="3"/>
     <Redirect method="POST">{base_url}/voice/result?CallSid={call_sid}&amp;From={html.escape(caller_number)}</Redirect>
+</Response>"""
+        return Response(content=twiml, media_type="application/xml")
+    except Exception as e:
+        logger.error(f"[VOICE] Agent error: {e}", exc_info=True)
+        response_text = "I'm sorry, I had trouble processing that. Could you try again?"
+        forward_phone = None
+
+    # Return response directly — no polling needed
+    safe_response = html.escape(response_text)
+
+    if forward_phone:
+        twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Say voice="Polly.Joanna">{safe_response}</Say>
+    <Dial callerId="{voice_config.twilio_phone_number}" timeout="30" action="{base_url}/voice/dial-status?CallSid={call_sid}">
+        <Number>{forward_phone}</Number>
+    </Dial>
+</Response>"""
+    else:
+        twiml = f"""<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+    <Gather input="speech" action="{base_url}/voice/respond" method="POST" speechTimeout="2" language="en-US">
+        <Say voice="Polly.Joanna">{safe_response}</Say>
+    </Gather>
+    <Say voice="Polly.Joanna">I didn't hear anything. Call back anytime. Goodbye.</Say>
 </Response>"""
 
     return Response(content=twiml, media_type="application/xml")

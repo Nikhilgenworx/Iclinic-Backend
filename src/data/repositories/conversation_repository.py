@@ -1,3 +1,4 @@
+from datetime import timezone
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -37,7 +38,7 @@ class ConversationRepository:
         )
 
     def end_conversation(self, conversation: Conversation) -> None:
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         conversation.status = "ENDED"
         conversation.ended_at = datetime.now(timezone.utc)

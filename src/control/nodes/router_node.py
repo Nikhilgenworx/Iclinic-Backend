@@ -21,7 +21,7 @@ class RouterNode:
     async def __call__(self, state):
         messages = state["messages"]
         previous_intent = state.get("current_intent", None)
-        pending_action = state.get("pending_action", None)
+        state.get("pending_action", None)
 
         # Get latest human message
         latest_message = ""
@@ -43,14 +43,32 @@ class RouterNode:
 
             # Explicit intent switches — these ALWAYS override the fast path
             intent_switch_patterns = (
-                "cancel", "reschedule", "move my appointment",
-                "talk to a human", "speak to someone", "connect me to staff",
-                "i want to book", "new appointment", "real person",
-                "different doctor", "change doctor",
-                "book an appointment", "book appointment", "schedule",
+                "cancel",
+                "reschedule",
+                "move my appointment",
+                "talk to a human",
+                "speak to someone",
+                "connect me to staff",
+                "i want to book",
+                "new appointment",
+                "real person",
+                "different doctor",
+                "change doctor",
+                "book an appointment",
+                "book appointment",
+                "schedule",
                 # Symptom mentions = new booking intent
-                "headache", "fever", "pain", "sick", "hurt", "cough",
-                "dizziness", "nausea", "rash", "check up", "consultation",
+                "headache",
+                "fever",
+                "pain",
+                "sick",
+                "hurt",
+                "cough",
+                "dizziness",
+                "nausea",
+                "rash",
+                "check up",
+                "consultation",
             )
             if any(p in lower for p in intent_switch_patterns):
                 # Let the LLM router handle intent classification
@@ -58,7 +76,9 @@ class RouterNode:
             else:
                 # Short reply during an active flow → continue same intent
                 # This covers confirmations like "yes", "ye", "yep", "10", "sure"
-                logger.debug(f"[ROUTER] Fast path → reusing intent '{previous_intent}' (short reply in active flow)")
+                logger.debug(
+                    f"[ROUTER] Fast path → reusing intent '{previous_intent}' (short reply in active flow)"
+                )
                 return {"current_intent": previous_intent}
 
         # ─── FULL LLM CLASSIFICATION ────────────────────────────────────────────

@@ -1,3 +1,4 @@
+from datetime import timezone
 from uuid import UUID
 
 from sqlalchemy.orm import Session
@@ -31,7 +32,7 @@ class NotificationRepository:
         )
 
     def mark_sent(self, notification: Notification) -> None:
-        from datetime import datetime, timezone
+        from datetime import datetime
 
         notification.status = "SENT"
         notification.sent_at = datetime.now(timezone.utc)

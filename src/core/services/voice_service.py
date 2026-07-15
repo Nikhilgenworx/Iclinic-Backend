@@ -332,11 +332,14 @@ def cleanup_stale_sessions():
     """
     now = time.time()
     stale_sids = [
-        sid for sid, created_at in list(_session_creation_times.items())
+        sid
+        for sid, created_at in list(_session_creation_times.items())
         if now - created_at > _SESSION_MAX_AGE_SECONDS
     ]
     for sid in stale_sids:
-        logger.warning(f"[VOICE] Closing stale session: {sid} (exceeded {_SESSION_MAX_AGE_SECONDS}s)")
+        logger.warning(
+            f"[VOICE] Closing stale session: {sid} (exceeded {_SESSION_MAX_AGE_SECONDS}s)"
+        )
         close_session(sid)
 
 
@@ -426,6 +429,23 @@ async def process_speech(call_sid: str, caller_number: str, text: str):
     if forward_phone:
         result["forward_phone"] = forward_phone
     _pending_responses[call_sid] = result
+
+
+async def process_speech_inline(
+    call_sid: str, caller_number: str, text: str
+) -> tuple[str, str | None]:
+    """
+    Inline agent processing — returns (response_text, forward_phone) directly.
+    Used by /voice/respond for low-latency synchronous response.
+    """
+    try:
+        session = get_or_create_session(call_sid, caller_number)
+        response_text, forward_phone = await _invoke_agent(session, text)
+        logger.info(f"[VOICE] Agent done (inline): {response_text[:80]}")
+        return response_text, forward_phone
+    except Exception as e:
+        logger.error(f"[VOICE] Inline processing error: {e}", exc_info=True)
+        return "I'm sorry, I had trouble processing that. Could you try again?", None
 
 
 async def _invoke_agent(session: dict, user_text: str) -> tuple[str, str | None]:

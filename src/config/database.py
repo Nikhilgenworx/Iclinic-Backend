@@ -6,8 +6,7 @@ from src.config.settings import settings
 
 # Cloud Run with Cloud SQL uses Unix socket at /cloudsql/<instance>
 _CLOUDSQL_CONNECTION = os.environ.get(
-    "CLOUDSQL_CONNECTION_NAME",
-    "gwx-internship-2026-01:us-east1:gwx-csql-intern-01"
+    "CLOUDSQL_CONNECTION_NAME", "gwx-internship-2026-01:us-east1:gwx-csql-intern-01"
 )
 _SOCKET_PATH = f"/cloudsql/{_CLOUDSQL_CONNECTION}"
 

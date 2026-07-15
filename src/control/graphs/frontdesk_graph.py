@@ -51,6 +51,7 @@ def _get_checkpointer():
 
     _shared_checkpointer = MemorySaver()
     import logging
+
     logging.getLogger(__name__).info(
         "[CHECKPOINTER] Using MemorySaver — conversation history is in-memory (volatile). "
         "Redis is still used for session state and slot locking."
@@ -64,6 +65,7 @@ from langgraph.graph import END, START, StateGraph
 def _route_by_intent(state) -> str:
     """Conditional edge function — routes to the correct workflow node."""
     import logging as _logging
+
     _graph_logger = _logging.getLogger(__name__)
 
     intent = state.get("current_intent", "general")

@@ -38,7 +38,13 @@ class AppointmentTool(BaseTool):
 
     args_schema = AppointmentToolInput
 
-    def __init__(self, appointment_service, sms_tool=None, doctor_service=None, patient_service=None):
+    def __init__(
+        self,
+        appointment_service,
+        sms_tool=None,
+        doctor_service=None,
+        patient_service=None,
+    ):
         self.appointment_service = appointment_service
         self.doctor_service = doctor_service
         self.patient_service = patient_service
@@ -100,7 +106,12 @@ class AppointmentTool(BaseTool):
 
         # Run blocking DB booking in a thread to avoid blocking the event loop
         result = await asyncio.to_thread(
-            self._book_sync, patient_uuid, doctor_uuid, apt_type_uuid, start_dt, booking_source
+            self._book_sync,
+            patient_uuid,
+            doctor_uuid,
+            apt_type_uuid,
+            start_dt,
+            booking_source,
         )
 
         # SMS dispatch happens on the event loop (after thread returns)
@@ -111,17 +122,25 @@ class AppointmentTool(BaseTool):
                 try:
                     self._send_confirmation_sms_from_data(sms_data)
                 except Exception as e:
-                    logger.warning(f"[APPOINTMENT] SMS send failed (booking still succeeded): {e}")
+                    logger.warning(
+                        f"[APPOINTMENT] SMS send failed (booking still succeeded): {e}"
+                    )
             else:
-                logger.warning("[APPOINTMENT] Booking succeeded but no SMS data extracted (patient_service or doctor_service may be None)")
+                logger.warning(
+                    "[APPOINTMENT] Booking succeeded but no SMS data extracted (patient_service or doctor_service may be None)"
+                )
         else:
             if result.get("success") and not self.sms_tool:
-                logger.warning("[APPOINTMENT] Booking succeeded but sms_tool is None — no SMS sent")
+                logger.warning(
+                    "[APPOINTMENT] Booking succeeded but sms_tool is None — no SMS sent"
+                )
             result.pop("_sms_data", None)
 
         return result
 
-    def _book_sync(self, patient_uuid, doctor_uuid, apt_type_uuid, start_dt, booking_source):
+    def _book_sync(
+        self, patient_uuid, doctor_uuid, apt_type_uuid, start_dt, booking_source
+    ):
         """Synchronous booking logic — runs in a thread pool."""
         try:
             appointment = self.appointment_service.book_appointment(
@@ -157,8 +176,12 @@ class AppointmentTool(BaseTool):
                         sms_data = {
                             "to_phone": phone,
                             "patient_name": f"{patient.first_name} {patient.last_name}",
-                            "doctor_name": doctor.full_name if doctor else "Your Doctor",
-                            "appointment_date": start_dt.strftime("%A, %B %d, %Y at %I:%M %p"),
+                            "doctor_name": doctor.full_name
+                            if doctor
+                            else "Your Doctor",
+                            "appointment_date": start_dt.strftime(
+                                "%A, %B %d, %Y at %I:%M %p"
+                            ),
                             "appointment_id": str(appointment.appointment_id),
                         }
                 except Exception:
@@ -210,7 +233,7 @@ class AppointmentTool(BaseTool):
         loop = asyncio.get_running_loop()
         task = loop.create_task(_send())
         # Store reference to prevent garbage collection
-        if not hasattr(self, '_pending_sms_tasks'):
+        if not hasattr(self, "_pending_sms_tasks"):
             self._pending_sms_tasks = set()
         self._pending_sms_tasks.add(task)
         task.add_done_callback(self._pending_sms_tasks.discard)

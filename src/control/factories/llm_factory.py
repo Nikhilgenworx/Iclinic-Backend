@@ -47,3 +47,19 @@ class LLMFactory:
             timeout=5,
             max_retries=0,
         )
+
+    @staticmethod
+    def get_specialty_classifier():
+        """LLM for symptom → specialty classification.
+        Uses Llama 3.3 70B on Groq — large enough to classify accurately."""
+        config = OpenRouterConfig()
+
+        return ChatOpenAI(
+            model="llama-3.3-70b-versatile",
+            api_key=config.groq_api_key,
+            base_url="https://api.groq.com/openai/v1",
+            temperature=0.0,
+            max_tokens=20,
+            timeout=8,
+            max_retries=1,
+        )

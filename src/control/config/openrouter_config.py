@@ -14,7 +14,7 @@ class OpenRouterConfig(BaseSettings):
 
     # Groq settings
     groq_api_key: str = ""
-    groq_model: str = "llama-3.3-70b-versatile"
+    groq_model: str = "qwen-2.5-32b"
 
     # Router model (fast, small — for intent classification)
     router_provider: str = ""  # defaults to llm_provider if empty

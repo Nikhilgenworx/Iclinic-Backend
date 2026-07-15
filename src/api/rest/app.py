@@ -99,7 +99,9 @@ async def _auto_complete_past_appointments():
                         f"[AUTO-COMPLETE] Marked {len(past_booked)} past appointment(s) as COMPLETED."
                     )
                 else:
-                    logger.debug("[AUTO-COMPLETE] No past BOOKED appointments to complete.")
+                    logger.debug(
+                        "[AUTO-COMPLETE] No past BOOKED appointments to complete."
+                    )
         except Exception as e:
             logger.error(f"[AUTO-COMPLETE] Error completing past appointments: {e}")
 
@@ -142,7 +144,8 @@ async def warmup_agent():
     except Exception as e:
         logger.error(f"[WARMUP] Failed to pre-initialize LLM: {e}")
         # Non-fatal — will retry on first WebSocket connection
-        
+
+
 @app.on_event("startup")
 async def start_appointment_completion_task():
     """Spawn the background loop that auto-completes past appointments."""

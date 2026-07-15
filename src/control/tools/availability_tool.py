@@ -53,7 +53,11 @@ class AvailabilityTool(BaseTool):
         self.appointment_service = appointment_service
 
     def _compute_free_slots(
-        self, doctor, target_date: datetime, duration: timedelta, appointment_type_id: str
+        self,
+        doctor,
+        target_date: datetime,
+        duration: timedelta,
+        appointment_type_id: str,
     ) -> list[dict]:
         """
         Compute concrete available slots for a doctor on a given date.
@@ -184,13 +188,22 @@ class AvailabilityTool(BaseTool):
     def _parse_day_name(self, date_str: str, today: datetime) -> datetime | None:
         """Parse day names like 'monday', 'this friday', 'next wednesday'."""
         days = {
-            "monday": 0, "mon": 0,
-            "tuesday": 1, "tue": 1, "tues": 1,
-            "wednesday": 2, "wed": 2,
-            "thursday": 3, "thu": 3, "thurs": 3,
-            "friday": 4, "fri": 4,
-            "saturday": 5, "sat": 5,
-            "sunday": 6, "sun": 6,
+            "monday": 0,
+            "mon": 0,
+            "tuesday": 1,
+            "tue": 1,
+            "tues": 1,
+            "wednesday": 2,
+            "wed": 2,
+            "thursday": 3,
+            "thu": 3,
+            "thurs": 3,
+            "friday": 4,
+            "fri": 4,
+            "saturday": 5,
+            "sat": 5,
+            "sunday": 6,
+            "sun": 6,
         }
 
         # Strip "this" or "next" prefix
@@ -253,7 +266,14 @@ class AvailabilityTool(BaseTool):
 
             # Try standard date formats if day name didn't match
             if target_date is None:
-                for fmt in ("%Y-%m-%d", "%d-%m-%Y", "%d/%m/%Y", "%m/%d/%Y", "%B %d, %Y", "%b %d, %Y"):
+                for fmt in (
+                    "%Y-%m-%d",
+                    "%d-%m-%Y",
+                    "%d/%m/%Y",
+                    "%m/%d/%Y",
+                    "%B %d, %Y",
+                    "%b %d, %Y",
+                ):
                     try:
                         target_date = datetime.strptime(date.strip(), fmt)
                         break
@@ -278,7 +298,11 @@ class AvailabilityTool(BaseTool):
         import asyncio
 
         result = await asyncio.to_thread(
-            self._execute_sync, specialty, target_date, appointment_type, time_preference
+            self._execute_sync,
+            specialty,
+            target_date,
+            appointment_type,
+            time_preference,
         )
         return result
 
@@ -304,10 +328,14 @@ class AvailabilityTool(BaseTool):
         # Find matching appointment type
         apt_type = None
         if appointment_type:
-            apt_type = self.appointment_service.get_appointment_type_by_name(appointment_type)
+            apt_type = self.appointment_service.get_appointment_type_by_name(
+                appointment_type
+            )
 
         if not apt_type:
-            apt_type = self.appointment_service.get_appointment_type_by_name("General Consultation")
+            apt_type = self.appointment_service.get_appointment_type_by_name(
+                "General Consultation"
+            )
 
         if not apt_type:
             active_types = self.appointment_service.get_all_active_appointment_types()
@@ -321,7 +349,9 @@ class AvailabilityTool(BaseTool):
         doctors_availability = []
 
         for doctor in doctors:
-            free_slots = self._compute_free_slots(doctor, target_date, duration, str(apt_type.appointment_type_id))
+            free_slots = self._compute_free_slots(
+                doctor, target_date, duration, str(apt_type.appointment_type_id)
+            )
 
             # Also exclude slots locked in Redis (pending bookings not yet committed)
             free_slots = self._exclude_redis_locked(str(doctor.doctor_id), free_slots)
